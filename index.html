@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pirate Treasure — Cursed Legends</title><style>
 *{box-sizing:border-box}body{margin:0;background:#101522;color:#ffe9bd;font-family:system-ui}main{max-width:720px;margin:auto;padding:16px;text-align:center;background:radial-gradient(ellipse at top,#493922,#101522 60%);min-height:100vh}button{font:inherit;font-weight:800;color:#fff3d0;border:1px solid #cda751;border-radius:10px;background:#785923;padding:12px;cursor:pointer}button:disabled{opacity:.6}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:8px}.item{min-width:0;border:1px solid #75613a;border-radius:10px;background:#ffffff08;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:8px;line-height:1.5}.art{height:125px;width:100%;display:flex;align-items:center;justify-content:center}svg{max-width:100%;max-height:100%}.name{font-size:14px;font-weight:800;overflow-wrap:anywhere}.sub{font-size:12px;color:#c8b796}.gold{border:1px solid #edc65b;border-radius:14px;background:radial-gradient(#74511f88,#171a24);padding:16px}h3{font-size:13px;letter-spacing:1px;margin:24px 0 12px}.stage{height:300px;overflow:hidden;border-radius:12px;border:1px solid #8d7344;background:radial-gradient(ellipse,#594323,#101522 75%);padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}.stage .art{height:155px;flex-shrink:0}.flash{animation:reveal .9s ease-out}.shake{animation:shake .15s 6}@keyframes reveal{0%{opacity:.15;transform:scale(.65);filter:brightness(3)}70%{transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}@keyframes shake{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:10px;background:#0005;border-radius:10px;font-size:12px;overflow-wrap:anywhere}.stats b{display:block;font-size:22px}#open{width:100%;margin:14px 0;background:#ffffff08}#chest{width:200px;display:block;margin:0 auto 8px}#lid{transform-origin:15px 65px;transition:transform .3s}@media(prefers-reduced-motion:reduce){.flash,.shake{animation:none}#lid{transition:none}}
 </style></head><body><main>
-<div style="font-size:10px;letter-spacing:3px">PIRATE TREASURE · V5.3 RELEASE</div><h1 style="color:#ffda77;font-size:26px">CURSED LEGENDS</h1>
+<div style="font-size:10px;letter-spacing:3px">PIRATE TREASURE · V5.4 RELEASE</div><h1 style="color:#ffda77;font-size:26px">CURSED LEGENDS</h1>
 <div class="stats"><div>Открыто<b id="count">0</b></div><div>Коллекция<b id="owned">0/8</b></div><div>Медальоны<b id="medals">0</b></div></div>
 <button id="open" type="button"><svg id="chest" viewBox="0 0 200 145"><g id="lid"><path d="M15 65Q15 15 48 15H152Q185 15 185 65Z" fill="#754723" stroke="#e3b959" stroke-width="7"/><path d="M45 23V63M155 23V63" stroke="#c99b43" stroke-width="14"/></g><rect x="15" y="65" width="170" height="65" rx="6" fill="#56341e" stroke="#e3b959" stroke-width="7"/><path d="M45 67V126M155 67V126" stroke="#c99b43" stroke-width="14"/><rect x="83" y="53" width="34" height="35" rx="4" fill="#ffdc82"/><circle cx="100" cy="66" r="5" fill="#49341c"/></svg>ОТКРЫТЬ СУНДУК</button>
 <div id="result" class="stage" aria-live="polite"><span style="font-size:46px">🏴‍☠️</span><b>Сокровища ждут тебя</b></div>
@@ -10,19 +10,42 @@
 <h3>ЛЕГЕНДАРНЫЕ СКИНЫ</h3><div class="grid" id="skins"></div>
 <h3>АВТОМОБИЛЬНЫЕ ДЕКАЛИ</h3><div class="grid" id="cars"></div>
 <h3>ОСОБЫЕ ПРЕДМЕТЫ</h3><div id="special"></div>
-<p class="sub">Бесплатная игра. Награды виртуальные и не имеют денежной стоимости. Прогресс сохраняется в пределах открытой страницы.</p>
+<p class="sub" id="progress-note">Бесплатная игра. Награды виртуальные и не имеют денежной стоимости. Прогресс сохраняется автоматически на этом устройстве.</p>
 </main><script>
 (()=>{const q=s=>document.getElementById(s);
 const items=[
-['Мидас Бездны','Легендарный скин',.0000048,'#dbac42'],
-['Фантом Эльдорадо','Легендарный скин',.0000048,'#53d7ca'],
-['Император Семи Морей','Легендарный скин',.0000048,'#e8bd55'],
+['Мидас Бездны','Легендарный скин',.000048,'#dbac42'],
+['Фантом Эльдорадо','Легендарный скин',.000048,'#53d7ca'],
+['Император Семи Морей','Легендарный скин',.000048,'#e8bd55'],
 ['Gold GT','Золотая декаль',10/7813,'#d9ae37'],
 ['Crimson Phantom','Багровая декаль',10/7813,'#c02c43'],
 ['Sapphire Titan','Сапфировая декаль',10/7813,'#2864b6'],
 ['Проклятый медальон','Особый предмет',.2,'#bc89ff'],
-['Пиратский токен','Мифический джекпот',.0000017,'#ffda60']];
+['Пиратский токен','Мифический джекпот',.000017,'#ffda60']];
 let count=0,medals=0,busy=false;const owned=new Set();
+const storageKey='pirate-treasure-progress';
+const progressNote=q('progress-note'),defaultNote=progressNote.textContent;
+function storageNotice(message){progressNote.textContent=defaultNote.replace('Прогресс сохраняется автоматически на этом устройстве.',message)}
+function loadProgress(){
+try{
+const raw=localStorage.getItem(storageKey);
+if(raw===null)return;
+const data=JSON.parse(raw);
+if(!data||!Number.isSafeInteger(data.count)||data.count<0||
+!Number.isSafeInteger(data.medals)||data.medals<0||data.medals>data.count||
+!Array.isArray(data.owned)||!data.owned.every(i=>Number.isInteger(i)&&i>=0&&i<items.length)){
+throw new Error('Invalid progress');
+}
+count=data.count;medals=data.medals;data.owned.forEach(i=>owned.add(i));
+}catch(error){storageNotice('Не удалось восстановить прогресс. Игра продолжится с начала.')}
+}
+function saveProgress(){
+try{
+localStorage.setItem(storageKey,JSON.stringify({count,medals,owned:[...owned]}));
+progressNote.textContent=defaultNote;
+}catch(error){storageNotice('Не удалось сохранить прогресс. Он доступен до закрытия страницы.')}
+}
+loadProgress();
 function art(i){const c=items[i][3];
 if(i===7)return '<svg viewBox="0 0 200 200" style="height:100%"><circle cx="103" cy="103" r="82" fill="#956116"/><circle cx="97" cy="97" r="82" fill="#f4c44c" stroke="#ffe79a" stroke-width="5"/><circle cx="97" cy="97" r="65" fill="#c88c22" stroke="#9a6514" stroke-width="4"/><circle cx="97" cy="97" r="57" fill="#efb83e" stroke="#ffdf79" stroke-width="2"/><path d="M62 131L131 73M63 73L132 131" stroke="#805314" stroke-width="13" stroke-linecap="round"/><path d="M62 131L131 73M63 73L132 131" stroke="#ffde76" stroke-width="7" stroke-linecap="round"/><path d="M97 48C67 48 62 65 63 88Q63 105 80 111V128H114V111Q132 105 132 88C132 65 127 48 97 48Z" fill="#ffe186" stroke="#895917" stroke-width="3"/><path d="M74 85L91 89L87 101H75ZM120 85L103 89L107 101H119Z" fill="#704511"/><path d="M97 99L91 110H103Z" fill="#805314"/><path d="M88 117V128M97 117V128M106 117V128" stroke="#93631c" stroke-width="3"/><path d="M40 50Q57 30 87 24" fill="none" stroke="#fff7ce" stroke-width="5" stroke-linecap="round"/><path d="M155 18L160 32L174 37L160 42L155 56L150 42L136 37L150 32Z" fill="#fff4b6"/></svg>';
 if(i<3){const cape=['#181c26','#173d46','#812d42'][i];const hat=['<path d="M20 49L45 13L78 25L115 13L140 49L80 41Z" fill="#171b22" stroke="#d1aa4c" stroke-width="3"/>','<path d="M35 60Q40 15 80 5Q120 15 125 60L107 84H53Z" fill="#20414a" stroke="#53d7ca" stroke-width="3"/>','<path d="M49 44L40 12L65 24L80 0L95 24L120 12L111 44Z" fill="#d8af49" stroke="#ffdc83" stroke-width="3"/>'][i];return '<svg viewBox="0 0 160 250" style="height:100%"><path d="M43 76L9 233L50 216L80 244L110 216L151 233L117 76Z" fill="'+cape+'" stroke="'+c+'" stroke-width="2"/><path d="M57 158L48 227L43 240H70L80 176L91 227L88 240H116L103 158Z" fill="#242832" stroke="'+c+'" stroke-width="3"/><path d="M48 76L25 94L15 152L30 165L48 145L63 103M112 76L135 94L145 152L130 165L112 145L97 103" fill="#34383c" stroke="'+c+'" stroke-width="3"/><path d="M45 76L80 94L115 76L105 164L80 179L55 164Z" fill="'+(i===2?'#977128':'#2b3035')+'" stroke="#dbb75c" stroke-width="4"/><path d="M80 98L61 119L80 152L99 119Z" fill="'+c+'"/><path d="M80 101L75 121L86 130L79 151" fill="none" stroke="#fff5c2" stroke-width="3"/>'+hat+'<path d="M56 44L80 34L104 44L100 70L80 84L60 70Z" fill="'+(i===1?'#081c22':'#96752b')+'" stroke="'+c+'" stroke-width="2"/><path d="M61 53L75 58L72 63L61 59M99 53L85 58L88 63L99 59" fill="'+(i===1?'#a5fff3':'#fff0b6')+'"/></svg>'}
@@ -32,5 +55,5 @@ function odds(i){return (items[i][2]*100).toLocaleString('ru-RU',{maximumFractio
 function card(i){return '<div class="item" style="border-color:'+(owned.has(i)?items[i][3]:'#75613a')+'"><div class="art" style="height:'+(i<3?125:80)+'px">'+art(i)+'</div><div class="name">'+items[i][0]+'</div><div class="sub">'+items[i][1]+'</div><div class="sub">'+(owned.has(i)?'✓ Получено':'🔒 Не получено')+'</div></div>'}
 function render(){q('count').textContent=count;q('owned').textContent=owned.size+'/8';q('medals').textContent=medals;q('token').innerHTML='<div class="art" style="height:155px">'+art(7)+'</div><h2 style="font-size:20px;color:#ffe17c;margin:8px 0">Пиратский токен</h2><div class="sub">МИФИЧЕСКИЙ ДЖЕКПОТ</div><p>'+odds(7)+'</p><div class="sub">'+(owned.has(7)?'✓ Получено':'🔒 Не получено')+'</div>';q('skins').innerHTML=[0,1,2].map(card).join('');q('cars').innerHTML=[3,4,5].map(card).join('');q('special').innerHTML=card(6)}
 function show(i){q('result').innerHTML='<div class="sub">'+items[i][1].toUpperCase()+'</div><b style="color:#ffe080;font-size:23px">КРАСАВЧИК!</b><div class="art flash">'+art(i)+'</div><div class="name" style="color:'+items[i][3]+'">'+items[i][0]+'</div><div class="sub">Шанс: '+odds(i)+'</div>'}
-q('open').onclick=()=>{if(busy)return;busy=true;q('open').disabled=true;q('chest').classList.add('shake');q('result').innerHTML='<b>Что же внутри...</b>';setTimeout(()=>{count++;q('chest').classList.remove('shake');q('lid').style.transform='translateY(-19px) rotate(-10deg)';let r=Math.random(),hit=-1;for(let i=0;i<8;i++){r-=items[i][2];if(r<0){hit=i;break}}if(hit===6){medals++;owned.add(6);show(6)}else if(hit>=0&&!owned.has(hit)){owned.add(hit);show(hit)}else{q('result').innerHTML='<span style="font-size:46px">💨</span><b>Пустой сундук</b>'}render();setTimeout(()=>{q('lid').style.transform='';busy=false;q('open').disabled=false},450)},850)};render()})();
+q('open').onclick=()=>{if(busy)return;busy=true;q('open').disabled=true;q('chest').classList.add('shake');q('result').innerHTML='<b>Что же внутри...</b>';setTimeout(()=>{count++;q('chest').classList.remove('shake');q('lid').style.transform='translateY(-19px) rotate(-10deg)';let r=Math.random(),hit=-1;for(let i=0;i<8;i++){r-=items[i][2];if(r<0){hit=i;break}}if(hit===6){medals++;owned.add(6);show(6)}else if(hit>=0&&!owned.has(hit)){owned.add(hit);show(hit)}else{q('result').innerHTML='<span style="font-size:46px">💨</span><b>Пустой сундук</b>'}saveProgress();render();setTimeout(()=>{q('lid').style.transform='';busy=false;q('open').disabled=false},450)},850)};render()})();
 </script></body></html>
